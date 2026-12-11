@@ -1,5 +1,5 @@
 #!/bin/bash
-# Crea o aggiorna lo stack dell'allarme pn-paper-channel-CheckTender.
+# Crea o aggiorna lo stack dell'allarme oncall-pn-paper-channel-CheckTender.
 # Il timestamp di attivazione della gara è in UTC e viene convertito in epoch (secondi).
 
 set -euo pipefail

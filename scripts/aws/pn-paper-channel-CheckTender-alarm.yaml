@@ -1,5 +1,5 @@
 AWSTemplateFormatVersion: '2010-09-09'
-Description: Allarme pn-paper-channel-CheckTender (costo calcolato con tenderId errato)
+Description: Allarme oncall-pn-paper-channel-CheckTender (costo calcolato con tenderId errato)
 
 Parameters:
   tenderActivationEpoch:
@@ -54,8 +54,8 @@ Resources:
   CheckTenderAlarm:
     Type: AWS::CloudWatch::Alarm
     Properties:
-      AlarmName: pn-paper-channel-CheckTender
-      AlarmDescription: !Sub 'CloudWatch alarm for when paper-channel calculates costs with a tenderId other than ${tenderId}'
+      AlarmName: oncall-pn-paper-channel-CheckTender
+      AlarmDescription: !Sub 'CloudWatch oncall alarm for when paper-channel calculates costs with a tenderId other than ${tenderId}'
       ActionsEnabled: true
       AlarmActions:
         - !Sub 'arn:${AWS::Partition}:sns:${AWS::Region}:${AWS::AccountId}:${AlarmSNSTopicName}'
