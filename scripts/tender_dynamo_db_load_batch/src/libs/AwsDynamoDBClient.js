@@ -93,18 +93,18 @@ class AwsDynamoDBClient {
       new BatchWriteItemCommand(input)
     );
 
-    if (
-      batchWriteResponse.UnprocessedItems &&
-      batchWriteResponse.UnprocessedItems.length > 0
-    ) {
+    // UnprocessedItems is a map keyed by table name, not an array
+    const unprocessed = batchWriteResponse.UnprocessedItems?.[tableName];
+
+    if (unprocessed && unprocessed.length > 0) {
       console.log(
-        `Wait and retry unprocessed items for the ${retryCount} time`
+        `Wait and retry ${unprocessed.length} unprocessed items for the ${retryCount} time`
       );
 
       await retryWait(2 ** retryCount * 10); // start with 10 ms waiting
       return this.retryableBatchWriteItems(
         tableName,
-        batchWriteResponse.UnprocessedItems,
+        unprocessed,
         retryCount + 1
       );
     }
