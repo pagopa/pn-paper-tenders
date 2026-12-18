@@ -348,10 +348,12 @@ describe('Tender builder', () => {
 
       // Assert
       expect(readCapacityCsv).toHaveBeenCalledWith('mock-path');
-      expect(spyMapper).toHaveBeenCalledWith(
+      expect(spyMapper).toHaveBeenNthCalledWith(
+        1,
         mockCapacityCsv[0],
         'mock-id',
-        "2025-01-01T00:00:00.000Z"
+        "2025-01-01T00:00:00.000Z",
+        false
       );
   });
 
@@ -398,11 +400,12 @@ describe('Tender builder', () => {
         expect(spyMapper).toHaveBeenCalledWith(
           mockCapacityCsv[0],
           'mock-id',
-          "2025-01-01T00:00:00.000Z"
+          "2025-01-01T00:00:00.000Z",
+          false
         );
     });
 
-it('should build DynamoDB capacity array with valid date interval', () => {
+    it('should build DynamoDB capacity array with valid date interval', () => {
         // Arrange
         const mockCapacityCsv: CapacityCSV[] = [
           {
@@ -683,16 +686,19 @@ it('should build DynamoDB capacity array with valid date interval', () => {
 
       // Assert
       expect(readCapacityCsv).toHaveBeenCalledWith('mock-path');
-      expect(spyMapper).toHaveBeenCalledWith(
+      expect(spyMapper).toHaveBeenNthCalledWith(
+        1,
         mockCapacityCsv[0],
         'mock-id',
-        "2025-01-01T00:00:00.000Z"
+        "2025-01-01T00:00:00.000Z",
+        false
       );
-      expect(spyMapper.mock.results[0]!.value).toEqual(
+      expect(spyMapper.mock.results[0]!.value[0]).toEqual(
         expect.objectContaining(mockPaperChannelCapacity)
       );
       expect(result).toEqual(expect.objectContaining([mockMarshalledData]));
     });
+
   });
 
   describe('buildDynamoDbDeliveryDriver', () => {

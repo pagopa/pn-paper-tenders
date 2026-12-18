@@ -28,6 +28,12 @@ export type DynamoDbTender = {
   province?: Record<string, AttributeValue>[];
 };
 
+const PRODUCT_CAPACITY_START_DATE = '2026-12-31T23:00:00.000Z';
+
+export const isNewCapacityStructureActive = (activationDate: string): boolean => {
+    return new Date(activationDate) >= new Date(PRODUCT_CAPACITY_START_DATE);
+}
+
 /**
  * Builds an array of tender cost records suitable for DynamoDB.
  *
@@ -87,16 +93,18 @@ export const buildDynamoDbCapacity = (
   tenderFiles: TenderFiles,
   activationDate: string
 ): Record<string, AttributeValue>[] => {
+    const useNewCapacityStructure = isNewCapacityStructureActive(activationDate);
     let capacityRecords = tenderFiles.capacityCsvPaths
-      .flatMap((capacity) => readCapacityCsv(capacity))
-      .map((capacityCsv) =>
-        capacityCSVToPaperDeliveryDriverCapacities(
-          capacityCsv,
-          tenderFiles.tenderId,
-          activationDate
-        )
-      );
-    
+        .flatMap((capacity) => readCapacityCsv(capacity))
+        .flatMap((capacityCsv) =>
+            capacityCSVToPaperDeliveryDriverCapacities(
+                capacityCsv,
+                tenderFiles.tenderId,
+                activationDate,
+                useNewCapacityStructure
+            )
+        );
+
     checkInterval(capacityRecords);
     
     return capacityRecords.map((capacity) => marshall(capacity, {removeUndefinedValues:true}))
