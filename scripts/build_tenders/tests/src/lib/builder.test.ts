@@ -347,11 +347,12 @@ describe('Tender builder', () => {
       )).toThrow('Intervals overlap or are nested for geoKey: NA and unifiedDeliveryDriver: 1 for record with activationDateFrom: 2025-03-20T00:00:00.000Z and activationDateTo: 2025-04-20T00:00:00.000Z');
 
       // Assert
-      expect(readCapacityCsv).toHaveBeenCalledWith('mock-path');
+      expect(readCapacityCsv).toHaveBeenCalledWith('mock-path', false);
       expect(spyMapper).toHaveBeenCalledWith(
         mockCapacityCsv[0],
         'mock-id',
-        "2025-01-01T00:00:00.000Z"
+        "2025-01-01T00:00:00.000Z",
+        false
       );
   });
 
@@ -394,11 +395,13 @@ describe('Tender builder', () => {
         )).toThrow('Intervals overlap or are nested for geoKey: NA and unifiedDeliveryDriver: 1 for record with activationDateFrom: 2025-03-20T00:00:00.000Z and activationDateTo: 2025-03-25T00:00:00.000Z');
 
         // Assert
-        expect(readCapacityCsv).toHaveBeenCalledWith('mock-path');
-        expect(spyMapper).toHaveBeenCalledWith(
+        expect(readCapacityCsv).toHaveBeenCalledWith('mock-path', false);
+        expect(spyMapper).toHaveBeenNthCalledWith(
+          1,
           mockCapacityCsv[0],
           'mock-id',
-          "2025-01-01T00:00:00.000Z"
+          "2025-01-01T00:00:00.000Z",
+          false
         );
     });
 
@@ -598,7 +601,7 @@ it('should build DynamoDB capacity array with valid date interval', () => {
           );
     
           // Assert
-          expect(readCapacityCsv).toHaveBeenCalledWith('mock-path');
+          expect(readCapacityCsv).toHaveBeenCalledWith('mock-path', false);
           expect(result).toEqual(mockMarshalledData);
         });
       
@@ -682,18 +685,785 @@ it('should build DynamoDB capacity array with valid date interval', () => {
       );
 
       // Assert
-      expect(readCapacityCsv).toHaveBeenCalledWith('mock-path');
-      expect(spyMapper).toHaveBeenCalledWith(
+      expect(readCapacityCsv).toHaveBeenCalledWith('mock-path', false);
+      expect(spyMapper).toHaveBeenNthCalledWith(
+        1,
         mockCapacityCsv[0],
         'mock-id',
-        "2025-01-01T00:00:00.000Z"
+        "2025-01-01T00:00:00.000Z",
+        false
       );
-      expect(spyMapper.mock.results[0]!.value).toEqual(
+      expect(spyMapper.mock.results[0]!.value[0]).toEqual(
         expect.objectContaining(mockPaperChannelCapacity)
       );
       expect(result).toEqual(expect.objectContaining([mockMarshalledData]));
     });
+
+  it('should build DynamoDB capacity array with valid date interval - new capacity structure 1', () => {
+    // Arrange
+    const mockCapacityCsv: CapacityCSV[] = [
+      {
+        unifiedDeliveryDriver: '1',
+        geoKey: 'RM',
+        capacity: 1000,
+        peakCapacity: 2000,
+        activationDateFrom: '',
+        activationDateTo: '',
+        products: 'AR,RS',
+      },
+      {
+        unifiedDeliveryDriver: '1',
+        geoKey: 'NA',
+        capacity: 1000,
+        peakCapacity: 2000,
+        activationDateFrom: '2025-02-01T00:00:00.000Z',
+        activationDateTo: '',
+        products: 'AR,RS',
+      },
+      {
+        unifiedDeliveryDriver: '1',
+        geoKey: 'NA',
+        capacity: 1000,
+        peakCapacity: 2000,
+        activationDateFrom: '2025-03-01T00:00:00.000Z',
+        activationDateTo: '2025-04-01T00:00:00.000Z',
+        products: 'AR,RS',
+      },
+      {
+        unifiedDeliveryDriver: '1',
+        geoKey: '00178',
+        capacity: 1000,
+        peakCapacity: 2000,
+        activationDateFrom: '2025-03-20T00:00:00.000Z',
+        activationDateTo: '1970-01-01T00:00:00.000Z',
+        products: '890,AR,RS',
+      },
+    ];
+
+    const mockMarshalledData = [
+      {
+        pk: {
+          S: 'mock-id~1~RM~AR',
+        },
+        activationDateFrom: {
+          S: '2027-01-01T00:00:00.000Z',
+        },
+        tenderId: {
+          S: 'mock-id',
+        },
+        unifiedDeliveryDriver: {
+          S: '1',
+        },
+        geoKey: {
+          S: 'RM',
+        },
+        capacity: {
+          N: '1000',
+        },
+        peakCapacity: {
+          N: '2000'
+        },
+        createdAt: {
+          S: expect.any(String),
+        },
+        tenderIdGeoKey: {
+          S: 'mock-id~RM',
+        },
+        products: {
+          L: [
+            { S: "AR" },
+            { S: "RS" }
+          ]
+        }
+      },
+      {
+        pk: {
+          S: 'mock-id~1~RM~RS',
+        },
+        activationDateFrom: {
+          S: '2027-01-01T00:00:00.000Z',
+        },
+        tenderId: {
+          S: 'mock-id',
+        },
+        unifiedDeliveryDriver: {
+          S: '1',
+        },
+        geoKey: {
+          S: 'RM',
+        },
+        capacity: {
+          N: '1000',
+        },
+        peakCapacity: {
+          N: '2000'
+        },
+        createdAt: {
+          S: expect.any(String),
+        },
+        tenderIdGeoKey: {
+          S: 'mock-id~RM',
+        },
+        products: {
+          L: [
+            { S: "AR" },
+            { S: "RS" }
+          ]
+        }
+      },
+      {
+        pk: {
+          S: 'mock-id~1~NA~AR',
+        },
+        activationDateFrom: {
+          S: '2025-02-01T00:00:00.000Z',
+        },
+        tenderId: {
+          S: 'mock-id',
+        },
+        unifiedDeliveryDriver: {
+          S: '1',
+        },
+        geoKey: {
+          S: 'NA',
+        },
+        capacity: {
+          N: '1000',
+        },
+        peakCapacity: {
+          N: '2000'
+        },
+        createdAt: {
+          S: expect.any(String),
+        },
+        tenderIdGeoKey: {
+          S: 'mock-id~NA',
+        },
+        products: {
+          L: [
+            { S: "AR" },
+            { S: "RS" }
+          ]
+        }
+      },
+      {
+        pk: {
+          S: 'mock-id~1~NA~RS',
+        },
+        activationDateFrom: {
+          S: '2025-02-01T00:00:00.000Z',
+        },
+        tenderId: {
+          S: 'mock-id',
+        },
+        unifiedDeliveryDriver: {
+          S: '1',
+        },
+        geoKey: {
+          S: 'NA',
+        },
+        capacity: {
+          N: '1000',
+        },
+        peakCapacity: {
+          N: '2000'
+        },
+        createdAt: {
+          S: expect.any(String),
+        },
+        tenderIdGeoKey: {
+          S: 'mock-id~NA',
+        },
+        products: {
+          L: [
+            { S: "AR" },
+            { S: "RS" }
+          ]
+        }
+      },
+      {
+        pk: {
+          S: 'mock-id~1~NA~AR',
+        },
+        activationDateFrom: {
+          S: '2025-03-01T00:00:00.000Z',
+        },
+        activationDateTo: {
+          S: '2025-04-01T00:00:00.000Z',
+        },
+        tenderId: {
+          S: 'mock-id',
+        },
+        unifiedDeliveryDriver: {
+          S: '1',
+        },
+        geoKey: {
+          S: 'NA',
+        },
+        capacity: {
+          N: '1000',
+        },
+        peakCapacity: {
+          N: '2000'
+        },
+        createdAt: {
+          S: expect.any(String),
+        },
+        tenderIdGeoKey: {
+          S: 'mock-id~NA',
+        },
+        products: {
+          L: [
+            { S: "AR" },
+            { S: "RS" }
+          ]
+        }
+      },
+      {
+        pk: {
+          S: 'mock-id~1~NA~RS',
+        },
+        activationDateFrom: {
+          S: '2025-03-01T00:00:00.000Z',
+        },
+        activationDateTo: {
+          S: '2025-04-01T00:00:00.000Z',
+        },
+        tenderId: {
+          S: 'mock-id',
+        },
+        unifiedDeliveryDriver: {
+          S: '1',
+        },
+        geoKey: {
+          S: 'NA',
+        },
+        capacity: {
+          N: '1000',
+        },
+        peakCapacity: {
+          N: '2000'
+        },
+        createdAt: {
+          S: expect.any(String),
+        },
+        tenderIdGeoKey: {
+          S: 'mock-id~NA',
+        },
+        products: {
+          L: [
+            { S: "AR" },
+            { S: "RS" }
+          ]
+        }
+      },
+      {
+        pk: {
+          S: 'mock-id~1~00178~890',
+        },
+        activationDateFrom: {
+          S: '2025-03-20T00:00:00.000Z',
+        },
+        activationDateTo: {
+          S: '1970-01-01T00:00:00.000Z',
+        },
+        tenderId: {
+          S: 'mock-id',
+        },
+        unifiedDeliveryDriver: {
+          S: '1',
+        },
+        geoKey: {
+          S: '00178',
+        },
+        capacity: {
+          N: '1000',
+        },
+        peakCapacity: {
+          N: '2000'
+        },
+        createdAt: {
+          S: expect.any(String),
+        },
+        tenderIdGeoKey: {
+          S: 'mock-id~00178',
+        },
+        products: {
+          L: [
+            { S: "890" },
+            { S: "AR" },
+            { S: "RS" }
+          ]
+        }
+      },
+      {
+        pk: {
+          S: 'mock-id~1~00178~AR',
+        },
+        activationDateFrom: {
+          S: '2025-03-20T00:00:00.000Z',
+        },
+        activationDateTo: {
+          S: '1970-01-01T00:00:00.000Z',
+        },
+        tenderId: {
+          S: 'mock-id',
+        },
+        unifiedDeliveryDriver: {
+          S: '1',
+        },
+        geoKey: {
+          S: '00178',
+        },
+        capacity: {
+          N: '1000',
+        },
+        peakCapacity: {
+          N: '2000'
+        },
+        createdAt: {
+          S: expect.any(String),
+        },
+        tenderIdGeoKey: {
+          S: 'mock-id~00178',
+        },
+        products: {
+          L: [
+            { S: "890" },
+            { S: "AR" },
+            { S: "RS" }
+          ]
+        }
+      },
+      {
+        pk: {
+          S: 'mock-id~1~00178~RS',
+        },
+        activationDateFrom: {
+          S: '2025-03-20T00:00:00.000Z',
+        },
+        activationDateTo: {
+          S: '1970-01-01T00:00:00.000Z',
+        },
+        tenderId: {
+          S: 'mock-id',
+        },
+        unifiedDeliveryDriver: {
+          S: '1',
+        },
+        geoKey: {
+          S: '00178',
+        },
+        capacity: {
+          N: '1000',
+        },
+        peakCapacity: {
+          N: '2000'
+        },
+        createdAt: {
+          S: expect.any(String),
+        },
+        tenderIdGeoKey: {
+          S: 'mock-id~00178',
+        },
+        products: {
+          L: [
+            { S: "890" },
+            { S: "AR" },
+            { S: "RS" }
+          ]
+        }
+      }
+    ];
+
+    (readCapacityCsv as jest.Mock).mockReturnValue(mockCapacityCsv);
+    // Act
+    const tenderFiles: Partial<TenderFiles> = {
+      capacityCsvPaths: ['mock-path'],
+      tenderId: 'mock-id',
+    };
+    const result = buildDynamoDbCapacity(
+        tenderFiles as TenderFiles,
+        "2027-01-01T00:00:00.000Z"
+    );
+
+    // Assert
+    expect(readCapacityCsv).toHaveBeenCalledWith('mock-path', true);
+    expect(result).toEqual(mockMarshalledData);
   });
+
+  it('should throw error for duplicated pool of products', () => {
+      // Arrange
+      const mockCapacityCsv: CapacityCSV[] = [
+        {
+          unifiedDeliveryDriver: '1',
+          geoKey: 'NA',
+          capacity: 1000,
+          peakCapacity: 2000,
+          activationDateFrom: '2025-02-01T00:00:00.000Z',
+          activationDateTo: '',
+          products: 'AR,RS',
+        },
+        {
+          unifiedDeliveryDriver: '1',
+          geoKey: 'NA',
+          capacity: 1000,
+          peakCapacity: 2000,
+          activationDateFrom: '2025-02-01T00:00:00.000Z',
+          activationDateTo: '',
+          products: '890,AR',
+        }
+      ];
+
+      const mockMarshalledData = [
+        {
+          pk: {
+            S: 'mock-id~1~RM~AR',
+          },
+          activationDateFrom: {
+            S: '2027-01-01T00:00:00.000Z',
+          },
+          tenderId: {
+            S: 'mock-id',
+          },
+          unifiedDeliveryDriver: {
+            S: '1',
+          },
+          geoKey: {
+            S: 'RM',
+          },
+          capacity: {
+            N: '1000',
+          },
+          peakCapacity: {
+            N: '2000'
+          },
+          createdAt: {
+            S: expect.any(String),
+          },
+          tenderIdGeoKey: {
+            S: 'mock-id~RM',
+          },
+          products: {
+            L: [
+              { S: "AR" },
+              { S: "RS" }
+            ]
+          }
+        },
+        {
+          pk: {
+            S: 'mock-id~1~RM~RS',
+          },
+          activationDateFrom: {
+            S: '2027-01-01T00:00:00.000Z',
+          },
+          tenderId: {
+            S: 'mock-id',
+          },
+          unifiedDeliveryDriver: {
+            S: '1',
+          },
+          geoKey: {
+            S: 'RM',
+          },
+          capacity: {
+            N: '1000',
+          },
+          peakCapacity: {
+            N: '2000'
+          },
+          createdAt: {
+            S: expect.any(String),
+          },
+          tenderIdGeoKey: {
+            S: 'mock-id~RM',
+          },
+          products: {
+            L: [
+              { S: "AR" },
+              { S: "RS" }
+            ]
+          }
+        },
+        {
+          pk: {
+            S: 'mock-id~1~NA~AR',
+          },
+          activationDateFrom: {
+            S: '2025-02-01T00:00:00.000Z',
+          },
+          tenderId: {
+            S: 'mock-id',
+          },
+          unifiedDeliveryDriver: {
+            S: '1',
+          },
+          geoKey: {
+            S: 'NA',
+          },
+          capacity: {
+            N: '1000',
+          },
+          peakCapacity: {
+            N: '2000'
+          },
+          createdAt: {
+            S: expect.any(String),
+          },
+          tenderIdGeoKey: {
+            S: 'mock-id~NA',
+          },
+          products: {
+            L: [
+              { S: "AR" },
+              { S: "RS" }
+            ]
+          }
+        },
+        {
+          pk: {
+            S: 'mock-id~1~NA~RS',
+          },
+          activationDateFrom: {
+            S: '2025-02-01T00:00:00.000Z',
+          },
+          tenderId: {
+            S: 'mock-id',
+          },
+          unifiedDeliveryDriver: {
+            S: '1',
+          },
+          geoKey: {
+            S: 'NA',
+          },
+          capacity: {
+            N: '1000',
+          },
+          peakCapacity: {
+            N: '2000'
+          },
+          createdAt: {
+            S: expect.any(String),
+          },
+          tenderIdGeoKey: {
+            S: 'mock-id~NA',
+          },
+          products: {
+            L: [
+              { S: "AR" },
+              { S: "RS" }
+            ]
+          }
+        },
+        {
+          pk: {
+            S: 'mock-id~1~NA~AR',
+          },
+          activationDateFrom: {
+            S: '2025-03-01T00:00:00.000Z',
+          },
+          activationDateTo: {
+            S: '2025-04-01T00:00:00.000Z',
+          },
+          tenderId: {
+            S: 'mock-id',
+          },
+          unifiedDeliveryDriver: {
+            S: '1',
+          },
+          geoKey: {
+            S: 'NA',
+          },
+          capacity: {
+            N: '1000',
+          },
+          peakCapacity: {
+            N: '2000'
+          },
+          createdAt: {
+            S: expect.any(String),
+          },
+          tenderIdGeoKey: {
+            S: 'mock-id~NA',
+          },
+          products: {
+            L: [
+              { S: "AR" },
+              { S: "RS" }
+            ]
+          }
+        },
+        {
+          pk: {
+            S: 'mock-id~1~NA~RS',
+          },
+          activationDateFrom: {
+            S: '2025-03-01T00:00:00.000Z',
+          },
+          activationDateTo: {
+            S: '2025-04-01T00:00:00.000Z',
+          },
+          tenderId: {
+            S: 'mock-id',
+          },
+          unifiedDeliveryDriver: {
+            S: '1',
+          },
+          geoKey: {
+            S: 'NA',
+          },
+          capacity: {
+            N: '1000',
+          },
+          peakCapacity: {
+            N: '2000'
+          },
+          createdAt: {
+            S: expect.any(String),
+          },
+          tenderIdGeoKey: {
+            S: 'mock-id~NA',
+          },
+          products: {
+            L: [
+              { S: "AR" },
+              { S: "RS" }
+            ]
+          }
+        },
+        {
+          pk: {
+            S: 'mock-id~1~00178~890',
+          },
+          activationDateFrom: {
+            S: '2025-03-20T00:00:00.000Z',
+          },
+          activationDateTo: {
+            S: '1970-01-01T00:00:00.000Z',
+          },
+          tenderId: {
+            S: 'mock-id',
+          },
+          unifiedDeliveryDriver: {
+            S: '1',
+          },
+          geoKey: {
+            S: '00178',
+          },
+          capacity: {
+            N: '1000',
+          },
+          peakCapacity: {
+            N: '2000'
+          },
+          createdAt: {
+            S: expect.any(String),
+          },
+          tenderIdGeoKey: {
+            S: 'mock-id~00178',
+          },
+          products: {
+            L: [
+              { S: "890" },
+              { S: "AR" },
+              { S: "RS" }
+            ]
+          }
+        },
+        {
+          pk: {
+            S: 'mock-id~1~00178~AR',
+          },
+          activationDateFrom: {
+            S: '2025-03-20T00:00:00.000Z',
+          },
+          activationDateTo: {
+            S: '1970-01-01T00:00:00.000Z',
+          },
+          tenderId: {
+            S: 'mock-id',
+          },
+          unifiedDeliveryDriver: {
+            S: '1',
+          },
+          geoKey: {
+            S: '00178',
+          },
+          capacity: {
+            N: '1000',
+          },
+          peakCapacity: {
+            N: '2000'
+          },
+          createdAt: {
+            S: expect.any(String),
+          },
+          tenderIdGeoKey: {
+            S: 'mock-id~00178',
+          },
+          products: {
+            L: [
+              { S: "890" },
+              { S: "AR" },
+              { S: "RS" }
+            ]
+          }
+        },
+        {
+          pk: {
+            S: 'mock-id~1~00178~RS',
+          },
+          activationDateFrom: {
+            S: '2025-03-20T00:00:00.000Z',
+          },
+          activationDateTo: {
+            S: '1970-01-01T00:00:00.000Z',
+          },
+          tenderId: {
+            S: 'mock-id',
+          },
+          unifiedDeliveryDriver: {
+            S: '1',
+          },
+          geoKey: {
+            S: '00178',
+          },
+          capacity: {
+            N: '1000',
+          },
+          peakCapacity: {
+            N: '2000'
+          },
+          createdAt: {
+            S: expect.any(String),
+          },
+          tenderIdGeoKey: {
+            S: 'mock-id~00178',
+          },
+          products: {
+            L: [
+              { S: "890" },
+              { S: "AR" },
+              { S: "RS" }
+            ]
+          }
+        }
+      ];
+
+      (readCapacityCsv as jest.Mock).mockReturnValue(mockCapacityCsv);
+      // Act
+      const tenderFiles: Partial<TenderFiles> = {
+        capacityCsvPaths: ['mock-path'],
+        tenderId: 'mock-id',
+      };
+
+      // Assert
+      expect(() => buildDynamoDbCapacity(tenderFiles as TenderFiles,"2027-01-01T00:00:00.000Z")
+          ).toThrow("Duplicated keys : mock-id~1~NA~AR");
+    });
+
+});
 
   describe('buildDynamoDbDeliveryDriver', () => {
     it('should build DynamoDB deliveryDriver', () => {

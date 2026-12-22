@@ -22,6 +22,7 @@ import {
   stringValidator,
   zoneValidator,
   geoKeyValidator,
+  productsValidator,
 } from '../validators/validators';
 import { parseColCsvFun } from './reader';
 
@@ -80,7 +81,7 @@ const capacityValidatorsMap: CapacityValidators = {
     peakCapacity: integerValidator,
     activationDateFrom: dateTimeUtcStringValidatorIfPresent,
     activationDateTo: dateTimeUtcStringValidatorIfPresent,
-    products: stringValidator,
+    products: productsValidator,
 };
 
 /**
@@ -226,9 +227,10 @@ export const parseGeokeyColumn: parseColCsvFun = (
  * fails validation.
  */
 export const parseCapacityColumn: parseColCsvFun = (
-  value: string,
-  column: string,
-  filePath: string
+    value: string,
+    column: string,
+    filePath: string,
+    isNewCapacityStructureActive = false
 ) => {
   throwInvalidColumnError(capacityValidatorsMap, column, filePath);
   const match = filePath.match(capacityFileVersionPattern);
@@ -239,17 +241,20 @@ export const parseCapacityColumn: parseColCsvFun = (
   const version = match[1] === undefined ? 0 : parseInt(match[1], 10);
 
   // Capacity_v1
-   if (version == 1 && column === 'activationDateFrom' && value.trim() === '') {
-      return '';
-   }
-   if (version == 1 && column === 'activationDateTo' && value.trim() != '') {
-        throw new Error(`You cannot give a value for Column ${column} in version ${version} for file ${filePath}`);
-   }
+  if (version == 1 && column === 'activationDateFrom' && value.trim() === '') {
+    return '';
+  }
+  if (version == 1 && column === 'activationDateTo' && value.trim() != '') {
+    throw new Error(`You cannot give a value for Column ${column} in version ${version} for file ${filePath}`);
+  }
   // For versions later than 1, ensure activationDateFrom and activationDateTo are mandatory
   if (version > 1 && (column === 'activationDateFrom' || column === 'activationDateTo') && value.trim() === '') {
     throw new Error(`Column ${column} is mandatory in version ${version} for file ${filePath}`);
-  }  
+  }
   const key = column as keyof CapacityValidators;
+  if (column === 'products') {
+    return productsValidator(value, isNewCapacityStructureActive);
+  }
   return capacityValidatorsMap[key](value);
 };
 

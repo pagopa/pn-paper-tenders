@@ -21,7 +21,8 @@ import {
 export type parseColCsvFun = (
   value: string,
   column: string,
-  filePath: string
+  filePath: string,
+  isNewCapacityStructureActive?: boolean
 ) => string | number | boolean;
 
 /**
@@ -106,8 +107,15 @@ export const readDeliveryDriverCsv = (filePath: string): DeliveryDriverCSV[] => 
  * @param filePath - The path to the Capacity CSV file.
  * @returns An array of parsed `CapacityCSV` objects.
  */
-export const readCapacityCsv = (filePath: string): CapacityCSV[] => {
-  return readCsv(filePath, parseCapacityColumn) as CapacityCSV[];
+export const readCapacityCsv = (
+    filePath: string,
+    isNewCapacityStructureActive = false
+): CapacityCSV[] => {
+  return readCsv(
+      filePath,
+      (value, column, path) =>
+          parseCapacityColumn(value, column, path, isNewCapacityStructureActive)
+  ) as CapacityCSV[];
 };
 
 /**

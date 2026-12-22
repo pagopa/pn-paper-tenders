@@ -24,6 +24,8 @@ import {
   PaperChannelTenderCostsRange,
   PaperChannelProvince,
 } from '../../../src/types/dynamo-types';
+import {buildDynamoDbCapacity} from "../../../src/lib/builder";
+import {TenderFiles} from "../../../src/types/tenders-files-types";
 
 describe('CSV to PaperChannel converters', () => {
   describe('tenderCsvToPaperChannelTender', () => {
@@ -207,26 +209,42 @@ describe('CSV to PaperChannel converters', () => {
         };
 
         // Act
-        const result: PaperDeliveryDriverCapacities = capacityCSVToPaperDeliveryDriverCapacities(
+        const results: PaperDeliveryDriverCapacities[] = capacityCSVToPaperDeliveryDriverCapacities(
           record,
           tenderId,
-          Date.now().toString()
+          Date.now().toString(),
+          true
         );
 
         // Assert
-        expect(result).toEqual({
-          pk: 'tender123~1~NA',
-          activationDateFrom: "2025-03-01T00:00:00Z",
-          activationDateTo: '2025-04-01T00:00:00Z',
-          tenderId: 'tender123',
-          unifiedDeliveryDriver: '1',
-          geoKey: 'NA',
-          capacity: 1000,
-          peakCapacity: 2000,
-          createdAt: expect.any(String),
-          tenderIdGeoKey: 'tender123~NA',
-          products: ['AR','RS']
-        });
+        expect(results).toEqual([
+            {
+              pk: 'tender123~1~NA~AR',
+              activationDateFrom: "2025-03-01T00:00:00Z",
+              activationDateTo: '2025-04-01T00:00:00Z',
+              tenderId: 'tender123',
+              unifiedDeliveryDriver: '1',
+              geoKey: 'NA',
+              capacity: 1000,
+              peakCapacity: 2000,
+              createdAt: expect.any(String),
+              tenderIdGeoKey: 'tender123~NA',
+              products: ['AR','RS']
+            },
+            {
+              pk: 'tender123~1~NA~RS',
+              activationDateFrom: "2025-03-01T00:00:00Z",
+              activationDateTo: '2025-04-01T00:00:00Z',
+              tenderId: 'tender123',
+              unifiedDeliveryDriver: '1',
+              geoKey: 'NA',
+              capacity: 1000,
+              peakCapacity: 2000,
+              createdAt: expect.any(String),
+              tenderIdGeoKey: 'tender123~NA',
+              products: ['AR','RS']
+            }
+        ]);
       });
 
       it('should use undefined for activationDateTo in first version of file', () => {
@@ -243,26 +261,42 @@ describe('CSV to PaperChannel converters', () => {
                };
 
                // Act
-               const result: PaperDeliveryDriverCapacities = capacityCSVToPaperDeliveryDriverCapacities(
+               const results: PaperDeliveryDriverCapacities[] = capacityCSVToPaperDeliveryDriverCapacities(
                  record,
                  tenderId,
-                 Date.now().toString()
+                 Date.now().toString(),
+                 true
                );
 
                // Assert
-               expect(result).toEqual({
-                 pk: 'tender123~1~NA',
-                 activationDateFrom: '2025-03-01T00:00:00Z',
-                 activationDateTo: undefined,
-                 tenderId: 'tender123',
-                 unifiedDeliveryDriver: '1',
-                 geoKey: 'NA',
-                 capacity: 1000,
-                 peakCapacity: 2000,
-                 createdAt: expect.any(String),
-                 tenderIdGeoKey: 'tender123~NA',
-                 products: ['AR','RS']
-               });
+               expect(results).toEqual([
+                   {
+                     pk: 'tender123~1~NA~AR',
+                     activationDateFrom: '2025-03-01T00:00:00Z',
+                     activationDateTo: undefined,
+                     tenderId: 'tender123',
+                     unifiedDeliveryDriver: '1',
+                     geoKey: 'NA',
+                     capacity: 1000,
+                     peakCapacity: 2000,
+                     createdAt: expect.any(String),
+                     tenderIdGeoKey: 'tender123~NA',
+                     products: ['AR','RS']
+                   },
+                 {
+                   pk: 'tender123~1~NA~RS',
+                   activationDateFrom: '2025-03-01T00:00:00Z',
+                   activationDateTo: undefined,
+                   tenderId: 'tender123',
+                   unifiedDeliveryDriver: '1',
+                   geoKey: 'NA',
+                   capacity: 1000,
+                   peakCapacity: 2000,
+                   createdAt: expect.any(String),
+                   tenderIdGeoKey: 'tender123~NA',
+                   products: ['AR','RS']
+                 }
+               ]);
     });
   });
 

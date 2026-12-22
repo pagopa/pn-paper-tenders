@@ -56,8 +56,9 @@ const buildTenderProductGeokey = (
 const buildDeliveryDriverProductCapacity = (
   tenderId: string,
   unifiedDeliveryDriver: string,
-  geokey: string
-): string => `${tenderId}~${unifiedDeliveryDriver}~${geokey}`;
+  geokey: string,
+  product?: string
+): string => `${tenderId}~${unifiedDeliveryDriver}~${geokey}${product ? `~${product}` : ""}`;
 
 /**
  * Constructs a tenderId GeoKey key for given tenderId and geokey.
@@ -195,12 +196,31 @@ export const geokeyCSVToPaperChannelGeokey = (
 export const capacityCSVToPaperDeliveryDriverCapacities = (
     record: CapacityCSV,
     tenderId: string,
-    tenderActivationDate: string
+    tenderActivationDate: string,
+    isNewCapacityStructureActive?: boolean
+): PaperDeliveryDriverCapacities[] => {
+    let records = [];
+    if(isNewCapacityStructureActive){
+        records = record.products.split(',').map(product => {
+            return buildSingleRecord(record, tenderId, tenderActivationDate, product);
+        })
+    } else {
+        records.push(buildSingleRecord(record, tenderId, tenderActivationDate));
+    }
+    return records;
+};
+
+export const buildSingleRecord = (
+    record: CapacityCSV,
+    tenderId: string,
+    tenderActivationDate: string,
+    product?: string
 ): PaperDeliveryDriverCapacities => ({
     pk: buildDeliveryDriverProductCapacity(
         tenderId,
         record.unifiedDeliveryDriver,
-        record.geoKey
+        record.geoKey,
+        product?.trim()
     ),
     activationDateFrom: record.activationDateFrom == null || record.activationDateFrom === ''
       ? tenderActivationDate
