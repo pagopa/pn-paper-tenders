@@ -95,7 +95,7 @@ export const buildDynamoDbCapacity = (
 ): Record<string, AttributeValue>[] => {
     const useNewCapacityStructure = isNewCapacityStructureActive(activationDate);
     let capacityRecords = tenderFiles.capacityCsvPaths
-        .flatMap((capacity) => readCapacityCsv(capacity))
+        .flatMap((capacity) => readCapacityCsv(capacity, useNewCapacityStructure))
         .flatMap((capacityCsv) =>
             capacityCSVToPaperDeliveryDriverCapacities(
                 capacityCsv,
@@ -105,13 +105,22 @@ export const buildDynamoDbCapacity = (
             )
         );
 
-    checkInterval(capacityRecords);
-    
+    if (useNewCapacityStructure) {
+        // Controllo sulle chiavi duplicate
+        const duplicatedRecords = capacityRecords.filter((record, index) =>
+            capacityRecords.findIndex(r => r.pk === record.pk && r.activationDateFrom === record.activationDateFrom) !== index
+        );
+        if (duplicatedRecords?.length)
+            throw new Error('Duplicated keys : '+ duplicatedRecords.map(r=> r.pk).join(','));
+    }
+
+    checkInterval(capacityRecords, useNewCapacityStructure);
+
     return capacityRecords.map((capacity) => marshall(capacity, {removeUndefinedValues:true}))
   }
 
-  const checkInterval = (capacityRecords: PaperDeliveryDriverCapacities[]) => {
-    const groupedRecords = groupCapacityByGeoKeyAndDeliveryDriver(capacityRecords);
+  const checkInterval = (capacityRecords: PaperDeliveryDriverCapacities[], isNewCapacityStructureActive: boolean) => {
+    const groupedRecords = groupCapacityByGeoKeyAndDeliveryDriver(capacityRecords, isNewCapacityStructureActive);
 
     for (const key in groupedRecords) {
       const records = groupedRecords[key]!;
@@ -130,11 +139,12 @@ export const buildDynamoDbCapacity = (
     }
   };
 
-  const groupCapacityByGeoKeyAndDeliveryDriver = (  capacityRecords: PaperDeliveryDriverCapacities[] = [] ): 
+  const groupCapacityByGeoKeyAndDeliveryDriver = (  capacityRecords: PaperDeliveryDriverCapacities[] = [], isNewCapacityStructureActive: boolean = false ):
   Record<string, PaperDeliveryDriverCapacities[]> => capacityRecords.reduce((acc, record) => {
-    const key = `${record.geoKey}-${record.unifiedDeliveryDriver}`;
+    const recordProduct = record.pk.split('~').at(-1);
+    const key = isNewCapacityStructureActive ? `${record.geoKey}-${record.unifiedDeliveryDriver}-${recordProduct}` : `${record.geoKey}-${record.unifiedDeliveryDriver}`;
     if (!acc[key]) {
-    acc[key] = [];
+      acc[key] = [];
     }
     acc[key].push(record);
     return acc;

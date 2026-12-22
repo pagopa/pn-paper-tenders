@@ -8,8 +8,10 @@ import {
   floatValidator,
   productValidator,
   zoneValidator,
+  productsValidator
 } from '../../../../src/lib/validators/validators';
 import { Products, Zone } from '../../../../src/utils/enum';
+import * as builder from '../../../../src/lib/builder';
 
 describe('Validators', () => {
   describe('booleanValidator', () => {
@@ -125,6 +127,26 @@ describe('Validators', () => {
       expect(() => productValidator('InvalidProduct')).toThrow(
         `Value InvalidProduct not a valid product (${Object.values(Products)})`
       );
+    });
+
+    it('should return the products if it is valid - new capacity structure', () => {
+      expect(productsValidator(Products.PRODUCT_AR, true)).toBe(Products.PRODUCT_AR);
+    });
+
+    it('should throw error if an invalid products is passed - new capacity structure', () => {
+      expect(() => productsValidator("CC", true)).toThrow("Value CC not a valid product (RS,RIR,RIS,AR,890)");
+    });
+
+    it('should throw error if empty products is passed - new capacity structure', () => {
+      expect(() => productsValidator("", true)).toThrow("Column Products must not be empty");
+    });
+
+    it('should throw error if duplicated products is passed - new capacity structure', () => {
+      expect(() => productsValidator("AR,RS,AR", true)).toThrow("Products must not contain duplicates: AR,RS,AR");
+    });
+
+    it('should return the empty products - old capacity structure', () => {
+      expect(productsValidator("", false)).toBe("");
     });
   });
 

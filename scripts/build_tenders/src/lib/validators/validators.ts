@@ -178,3 +178,19 @@ export const geoKeyValidator: StringValidator = (value: string): string => {
 
   return /^\d{5}$/.test(trimmedValue) ? trimmedValue : value;
 };
+
+
+export const productsValidator = (products: string, isNewCapacityStructureActive?: boolean): string => {
+  if (!isNewCapacityStructureActive) return stringValidator(products);
+  if (!products.trim()) {
+    throw new Error(`Column Products must not be empty`);
+  }
+  const values = products.split(',').map(p => p.trim());
+  if (!values.every(p => Object.values(Products).includes(p as Products)))
+    throw new Error(`Value ${products} not a valid product (${Object.values(Products)})`);
+
+  if (new Set(values).size !== values.length)
+    throw new Error(`Products must not contain duplicates: ${products}`);
+
+  return values.join(',');
+};
